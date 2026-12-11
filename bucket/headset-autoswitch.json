@@ -4,7 +4,7 @@
   "homepage": "https://github.com/ozanayrikan/headset-speakers-autoswitch",
   "license": "MIT",
   "url": "https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/download/v0.1.0/HeadsetAutoswitch-0.1.0-x64.zip",
-  "hash": "1a6897c3aa5947111596f0edee31a5098b848e4f00cf589c20c13d847a490172",
+  "hash": "7b303321ced9d20c6bde52f5b5463434220be162838ce9138a25754456991418",
   "bin": "headset-autoswitch.exe",
   "shortcuts": [
     [
