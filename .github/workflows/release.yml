@@ -47,7 +47,7 @@ jobs:
           & $iscc.FullName /Qp "/DAppVersion=$env:VERSION" installer\headset-autoswitch.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           $sums = Get-ChildItem dist -File | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
-          $sums | Set-Content dist\SHA256SUMS.txt
+          ($sums -join "`n") + "`n" | Set-Content dist\SHA256SUMS.txt -NoNewline -Encoding utf8NoBOM # LF, so `sha256sum -c` works too
           Get-Content dist\SHA256SUMS.txt
 
       - name: Publish release
