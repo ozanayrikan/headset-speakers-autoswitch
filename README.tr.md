@@ -54,8 +54,22 @@ Sinema modu kapalıyken ses hiç dokunulmadan doğrudan cihazına gider. Sinema 
 
 ## Kurulum
 
-Gerekenler: Windows 10 veya 11, [Rust](https://rustup.rs) ve MSVC derleme araçları (Visual Studio Build Tools, "C++ ile masaüstü geliştirme").
-WebView2, Microsoft Edge ile birlikte gelir.
+Windows 10 veya 11 (64 bit). Birini seç:
+
+| Yol | Komut / bağlantı |
+|---|---|
+| **winget** | `winget install ozanayrikan.HeadsetAutoswitch` |
+| **Scoop** | `scoop bucket add headset-autoswitch https://github.com/ozanayrikan/headset-speakers-autoswitch`<br>`scoop install headset-autoswitch` |
+| **Kurulum dosyası** | [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest) sayfasından `HeadsetAutoswitch-<sürüm>-Setup.exe`: Başlat menüsü kaydı, isteğe bağlı Windows ile başlatma, yönetici izni istemez |
+| **Taşınabilir** | [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest) sayfasından `HeadsetAutoswitch-<sürüm>-x64.zip`: zip'i aç, `headset-autoswitch.exe`'yi çalıştır |
+
+Kulaklık geçişi hemen çalışır. Sanal 7.1 / sinema modu için uygulamada bir kez **VB-CABLE'ı kur** düğmesine bas (bir kez yönetici
+izni ister; aşağıya bak). Exe henüz kod imzalı değil, bu yüzden Windows SmartScreen ilk açılışta uyarabilir: *Ek bilgi* → *Yine de çalıştır*.
+WebView2, Windows 11 ve Microsoft Edge ile birlikte gelir.
+
+### Kaynaktan derleme
+
+[Rust](https://rustup.rs) ve MSVC derleme araçları gerekir (Visual Studio Build Tools, "C++ ile masaüstü geliştirme").
 
 ```powershell
 git clone https://github.com/ozanayrikan/headset-speakers-autoswitch.git
@@ -63,19 +77,20 @@ cd headset-speakers-autoswitch
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-`install.ps1` Headset Autoswitch'i derler, masaüstü ve Başlat menüsü kısayollarını ekler, hemen ve her oturum açılışında tepside başlatır ve Headset Autoswitch 7.1 cihazını
-kurar (aşağıya bak; bir kez yönetici izni ister). VB-CABLE ilk kez kurulduysa Windows'u yeniden başlat.
+`install.ps1` Headset Autoswitch'i derler, masaüstü ve Başlat menüsü kısayollarını ekler, hemen ve her oturum açılışında tepside başlatır
+ve Headset Autoswitch 7.1 cihazını kurar (bir kez yönetici izni ister). VB-CABLE ilk kez kurulduysa Windows'u yeniden başlat.
 
 | Komut | Ne yapar |
 |---|---|
 | `install.ps1 -NoDevice` | Headset Autoswitch 7.1 cihaz adımı olmadan kurar |
 | `uninstall.ps1` | Headset Autoswitch'i kapatır ve kısayolları kaldırır (ayarlar ve VB-CABLE kalır) |
 | `cargo build --release` | Yalnızca derler: `target\x86_64-pc-windows-msvc\release\headset-autoswitch.exe` |
+| `cargo install headset-autoswitch` | crates.io'dan derleyip exe'yi kurar |
 
 ### Headset Autoswitch 7.1 ve VB-CABLE
 
 Windows yeni ses cihazlarını yalnızca Microsoft imzalı sürücülerden yükler; bu yüzden Headset Autoswitch 7.1, VB-Audio Software'in ücretsiz ve Microsoft
-imzalı sanal ses sürücüsü **VB-CABLE** üzerinde çalışır. VB-CABLE yoksa kurulum adımı resmî paketi indirir, SHA-256 değerini ve VB-Audio imzasını
+imzalı sanal ses sürücüsü **VB-CABLE** üzerinde çalışır. VB-CABLE yoksa uygulamadaki **VB-CABLE'ı kur** düğmesi (ya da `install.ps1`) resmî paketi indirir, SHA-256 değerini ve VB-Audio imzasını
 doğrular ve paketi değiştirmeden kurar. Ardından cihaza *Headset Autoswitch 7.1* adını verir. Headset Autoswitch cihazı kendisi 7.1'e ayarlar ve kullanmadığı
 VB-CABLE uçlarını gizler (Headset Autoswitch 7.1'i kapatınca geri gelirler).
 
@@ -119,7 +134,8 @@ Varsayılanlar nötrdür; kendi odanı ve hoparlörlerini ölçüp doldur.
 | Headset Autoswitch 7.1 akışı (yakalama, yeniden örnekleme, saat kayması) | `src/vout.rs` |
 | Sanal hoparlörler (HRTF evrişimi), oda, EQ, sınırlayıcı | `src/dsp.rs`, HRTF verisi `assets/hrir/kemar48.bin` (`tools/hrir/build_hrir.py` ile üretilir) |
 | Sinema modu (seviyeler, çıkış cihazını takip) | `src/standalone.rs` |
-| Cihaz kurulumu (yönetici) | `scripts/autoswitch-device.ps1` |
+| Cihaz kurulumu (yönetici) | `scripts/autoswitch-device.ps1`; `install.ps1` ya da uygulama (`src/setup.rs`) çalıştırır |
+| Kurulum dosyası, sürüm derlemeleri, Scoop manifesti | `installer/headset-autoswitch.iss`, `.github/workflows/`, `bucket/headset-autoswitch.json` |
 | Arayüz ve yerel API | `assets/index.html`, `src/server.rs` (yalnızca 127.0.0.1; Host, Origin ve `X-Autoswitch-UI` denetimleri) |
 | Diller | `src/i18n.rs`, `assets/i18n/<kod>.json` |
 

@@ -54,8 +54,22 @@ it asks first.
 
 ## Install
 
-Requirements: Windows 10 or 11, [Rust](https://rustup.rs) and the MSVC build tools (Visual Studio Build Tools, "Desktop development with
-C++"). WebView2 ships with Microsoft Edge.
+Windows 10 or 11 (64-bit). Pick one:
+
+| Way | Command / link |
+|---|---|
+| **winget** | `winget install ozanayrikan.HeadsetAutoswitch` |
+| **Scoop** | `scoop bucket add headset-autoswitch https://github.com/ozanayrikan/headset-speakers-autoswitch`<br>`scoop install headset-autoswitch` |
+| **Installer** | `HeadsetAutoswitch-<version>-Setup.exe` from [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest): Start menu entry, optional start with Windows, no administrator prompt |
+| **Portable** | `HeadsetAutoswitch-<version>-x64.zip` from [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest): unzip and run `headset-autoswitch.exe` |
+
+Headset switching works right away. For virtual 7.1 / cinema mode, press **Set up VB-CABLE** in the app once (one administrator
+prompt; see below). The exe is not code-signed yet, so Windows SmartScreen may warn on first start: *More info* → *Run anyway*.
+WebView2 ships with Windows 11 and Microsoft Edge.
+
+### Build from source
+
+Needs [Rust](https://rustup.rs) and the MSVC build tools (Visual Studio Build Tools, "Desktop development with C++").
 
 ```powershell
 git clone https://github.com/ozanayrikan/headset-speakers-autoswitch.git
@@ -63,19 +77,20 @@ cd headset-speakers-autoswitch
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-`install.ps1` builds Headset Autoswitch, adds Desktop and Start menu shortcuts, starts it in the tray now and at every sign-in, and sets up the Headset Autoswitch 7.1
-device (see below; one administrator prompt). Restart Windows if VB-CABLE was installed for the first time.
+`install.ps1` builds Headset Autoswitch, adds Desktop and Start menu shortcuts, starts it in the tray now and at every sign-in, and sets
+up the Headset Autoswitch 7.1 device (one administrator prompt). Restart Windows if VB-CABLE was installed for the first time.
 
 | Command | What it does |
 |---|---|
 | `install.ps1 -NoDevice` | Install without the Headset Autoswitch 7.1 device step |
 | `uninstall.ps1` | Quit Headset Autoswitch and remove the shortcuts (settings and VB-CABLE stay) |
 | `cargo build --release` | Build only: `target\x86_64-pc-windows-msvc\release\headset-autoswitch.exe` |
+| `cargo install headset-autoswitch` | Build and install the exe from crates.io |
 
 ### Headset Autoswitch 7.1 and VB-CABLE
 
 Windows only loads new sound devices from Microsoft-signed drivers, so Headset Autoswitch 7.1 runs on **VB-CABLE**, a free, Microsoft-signed
-virtual audio driver by VB-Audio Software. When it is missing, the setup step downloads the official package, checks its SHA-256 and
+virtual audio driver by VB-Audio Software. When it is missing, the **Set up VB-CABLE** button in the app (or `install.ps1`) downloads the official package, checks its SHA-256 and
 its VB-Audio signature, and installs it unchanged. It then names the device *Headset Autoswitch 7.1*. Headset Autoswitch itself switches the device to 7.1
 and hides the VB-CABLE endpoints it does not use (they come back when you turn Headset Autoswitch 7.1 off).
 
@@ -119,7 +134,8 @@ The defaults are neutral; measure your own room and speakers to fill them in.
 | Headset Autoswitch 7.1 pipeline (capture, resampling, drift control) | `src/vout.rs` |
 | Virtual speakers (HRTF convolution), room, EQ, limiter | `src/dsp.rs`, HRTF data `assets/hrir/kemar48.bin` (built by `tools/hrir/build_hrir.py`) |
 | Cinema mode (levels, follows the output device) | `src/standalone.rs` |
-| Device setup (elevated) | `scripts/autoswitch-device.ps1` |
+| Device setup (elevated) | `scripts/autoswitch-device.ps1`, run by `install.ps1` or from the app (`src/setup.rs`) |
+| Installer, release builds, Scoop manifest | `installer/headset-autoswitch.iss`, `.github/workflows/`, `bucket/headset-autoswitch.json` |
 | UI and local API | `assets/index.html`, `src/server.rs` (127.0.0.1 only; Host, Origin and `X-Autoswitch-UI` checks) |
 | Languages | `src/i18n.rs`, `assets/i18n/<code>.json` |
 

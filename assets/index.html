@@ -93,6 +93,7 @@
   .btn:hover { border-color: #3d4048; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.on { color: var(--danger); border-color: var(--danger); }
+  .btn:disabled { opacity: .55; cursor: progress; }
   .btn:focus-visible, .sw:focus-visible, .seg button:focus-visible, .dev:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .seg button { all: unset; cursor: pointer; padding: 5px 12px; font-size: 13px; color: var(--muted); }
@@ -350,7 +351,9 @@ function build() {
     api("/api/autoswitch", { on: v }).then(tick).catch((e) => { toast(e.message); delete busy.win_auto; tick(); });
   });
 
-  for (const b of ["#getCable", "#getCable2"]) $(b).addEventListener("click", () => api("/api/getcable", {}).catch((e) => toast(e.message)));
+  // Missing device: set VB-CABLE up from here (one Windows administrator prompt). The VB-CABLE row in Advanced opens its website.
+  $("#getCable").addEventListener("click", () => { S.setup = "running"; renderModes(); api("/api/setupdevice", {}).then(tick).catch((e) => toast(e.message)); });
+  $("#getCable2").addEventListener("click", () => api("/api/getcable", {}).catch((e) => toast(e.message)));
   // Output slots: click a slot to play there; the drop-down inside chooses which device that slot is.
   for (const [slot, kind] of [["#slot_hs", "headphones"], ["#slot_sp", "speakers"]]) {
     const el = $(slot), go = () => {
@@ -490,7 +493,9 @@ function renderModes() {
   if (!isBusy("cin_on")) setSwitch($("#cin_on"), on);
   const missing = on && !vo.installed;
   $("#voutGet").hidden = !missing;
-  $("#modeDesc").textContent = missing ? t("vout.notInstalled") : on && vo.running ? t("vout.running", { ch: "7.1" }) : t("cin.descPlain");
+  $("#getCable").disabled = S.setup === "running";
+  const setupMsg = { running: "vout.setupRunning", restart: "vout.setupRestart", cancelled: "vout.setupCancelled", failed: "vout.setupFailed" }[S.setup];
+  $("#modeDesc").textContent = missing ? t(setupMsg || "vout.notInstalled") : on && vo.running ? t("vout.running", { ch: "7.1" }) : t("cin.descPlain");
   if (!isBusy("cin_on")) $("#cinPanel").hidden = !on || missing;
   if (on) {
     if (!isBusy("cinLevels")) for (const b of $("#cinLevels").children) b.classList.toggle("on", b.dataset.l === cin.level);

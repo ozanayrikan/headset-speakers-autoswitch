@@ -1,4 +1,5 @@
-# Headset Autoswitch 7.1 virtual device setup. Run elevated (install.ps1 starts it with one administrator prompt).
+# Headset Autoswitch 7.1 virtual device setup. Run elevated, with one administrator prompt: by install.ps1, or by the app itself
+# (setup.rs embeds this file). Exit code 3010 = VB-CABLE was installed just now and Windows needs a restart.
 #   1. Installs VB-CABLE when it is missing. VB-CABLE is made by VB-Audio Software (www.vb-cable.com) and is donationware:
 #      all participations are welcome. It is installed AS IS from the official package; its distribution terms allow this
 #      (https://vb-audio.com/Services/licensing.htm, "VB-CABLE Distribution with another product").
@@ -6,6 +7,7 @@
 # Headset Autoswitch switches the device to 7.1 itself on first use (no administrator rights needed for that).
 param([string]$Exe = "", [string]$Package = "")
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue" # Windows PowerShell 5 downloads many times slower while it draws a progress bar
 Start-Transcript -Path (Join-Path $env:TEMP "headset-autoswitch-device.log") -Force | Out-Null
 trap { Write-Output "Error: $_"; Stop-Transcript | Out-Null; exit 1 }
 $name = "Headset Autoswitch 7.1"
@@ -53,7 +55,8 @@ if ($ep -and (Get-ItemProperty (Join-Path $ep.PSPath "Properties")).$descKey -ne
 } elseif ($ep) {
     Write-Output "The device is already named '$name'."
 } elseif ($installedNow) {
-    Write-Output "VB-CABLE is installed; restart Windows, then run install.ps1 again to name the device."
+    Write-Output "VB-CABLE is installed; after a Windows restart Headset Autoswitch names the device on first use."
 }
 if ($installedNow) { Write-Output "Restart Windows to finish the VB-CABLE installation." }
 Stop-Transcript | Out-Null
+if ($installedNow) { exit 3010 }

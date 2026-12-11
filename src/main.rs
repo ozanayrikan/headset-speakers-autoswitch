@@ -11,6 +11,7 @@ mod headset;
 mod hid;
 mod i18n;
 mod server;
+mod setup;
 mod standalone;
 mod util;
 mod vout;

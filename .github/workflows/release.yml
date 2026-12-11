@@ -1,0 +1,90 @@
+name: Release
+
+# Push a tag like v0.1.0 (it must match the version in Cargo.toml). Builds and tests on Windows, then publishes:
+#   HeadsetAutoswitch-<version>-Setup.exe  installer (per user, no administrator prompt)
+#   HeadsetAutoswitch-<version>-x64.zip    portable exe (also what Scoop installs)
+#   SHA256SUMS.txt
+# and points the Scoop manifest (bucket/headset-autoswitch.json) at the new zip.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($v -ne $cargo) { throw "Tag v$v does not match Cargo.toml version $cargo" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Test
+        run: cargo test --release
+      - name: Build
+        run: cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $exe = "target\x86_64-pc-windows-msvc\release\headset-autoswitch.exe"
+          New-Item -ItemType Directory -Force dist, stage | Out-Null
+          Copy-Item $exe, LICENSE, README.md stage\
+          Compress-Archive -Path stage\* -DestinationPath "dist\HeadsetAutoswitch-$env:VERSION-x64.zip"
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          & $iscc.FullName /Qp "/DAppVersion=$env:VERSION" installer\headset-autoswitch.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          $sums = Get-ChildItem dist -File | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          $sums | Set-Content dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          **Headset Autoswitch $env:VERSION**: switches Windows audio between your headset and speakers when the headset turns on / off.
+
+          | File | What it is |
+          |---|---|
+          | ``HeadsetAutoswitch-$env:VERSION-Setup.exe`` | Installer: Start menu entry, optional start with Windows, uninstall from Windows Settings. No administrator prompt. |
+          | ``HeadsetAutoswitch-$env:VERSION-x64.zip`` | Portable: unzip and run ``headset-autoswitch.exe``. |
+
+          Also: ``winget install ozanayrikan.HeadsetAutoswitch`` or Scoop (see the README).
+
+          Windows may show a SmartScreen warning because the exe is not code-signed yet: *More info* → *Run anyway*.
+          For virtual 7.1 / cinema mode the app sets up VB-CABLE (free, by VB-Audio Software) with one click.
+          "@
+          gh release create "${{ github.ref_name }}" (Get-ChildItem dist -File).FullName --title "Headset Autoswitch $env:VERSION" --notes $notes
+
+      - name: Update the Scoop manifest
+        shell: pwsh
+        run: |
+          $zip = "HeadsetAutoswitch-$env:VERSION-x64.zip"
+          $hash = (Get-FileHash "dist\$zip" -Algorithm SHA256).Hash.ToLower()
+          git fetch origin main
+          git checkout -B main origin/main
+          $p = "bucket\headset-autoswitch.json"
+          $m = Get-Content $p -Raw | ConvertFrom-Json
+          $m.version = $env:VERSION
+          $m.url = "https://github.com/${{ github.repository }}/releases/download/v$env:VERSION/$zip"
+          $m.hash = $hash
+          ($m | ConvertTo-Json -Depth 10) + "`n" | Set-Content $p -NoNewline -Encoding utf8NoBOM
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $p
+          git commit -m "Scoop: Headset Autoswitch $env:VERSION"
+          git push origin main

@@ -36,6 +36,7 @@ fn full_state() -> Value {
     json!({
         "win": autoswitch::view(), "speakerName": config::get().speakers_name, "headset": headset_cached(),
         "cinema": standalone::view(standalone::endpoint(false).as_ref()), "autostart": crate::autostart::enabled(),
+        "setup": crate::setup::view(),
     })
 }
 
@@ -75,6 +76,7 @@ fn route(key: &str, b: &Value) -> Res<Value> {
         "POST /api/soundmode" => sound_mode(b),
         "POST /api/cinema" => sound_mode(&json!({ "mode": if b["on"] == true { "cinema" } else { "normal" }, "level": b["level"] })),
         "POST /api/cinematune" => standalone::tune(b).inspect(|_| { autoswitch::poll(); }),
+        "POST /api/setupdevice" => crate::setup::start(),
         "POST /api/getcable" => std::process::Command::new("explorer").arg("https://vb-audio.com/Cable/").spawn().map(|_| json!({})).map_err(|e| e.to_string()),
         "POST /api/winoutput" => autoswitch::select(b["deviceId"].as_str().unwrap_or("")),
         "POST /api/devicechoice" => autoswitch::choose(b["role"].as_str().unwrap_or(""), b["deviceId"].as_str()),
@@ -107,7 +109,7 @@ fn validate(key: &str, b: &Value) -> bool {
         "POST /api/autoswitch" | "POST /api/vout" | "POST /api/autostart" => b["on"].is_boolean(),
         "POST /api/voutsink" => b["deviceId"].is_null() || id(&b["deviceId"]),
         "POST /api/soundmode" => b["mode"].as_str().is_some_and(|m| crate::vout::SOUND_MODES.contains(&m)) && (b["level"].is_null() || b["level"].as_str().is_some_and(|l| LEVEL_KEYS.contains(&l))),
-        "POST /api/getcable" => true,
+        "POST /api/getcable" | "POST /api/setupdevice" => true,
         "POST /api/cinema" => b["on"].is_boolean() && (b["level"].is_null() || b["level"].as_str().is_some_and(|l| LEVEL_KEYS.contains(&l))),
         "POST /api/cinematune" => (b["reset"].is_null() || b["reset"] == true) && ["distance", "immersion"].iter().all(|k| b[*k].is_null() || num(&b[*k], 0.0, 1.0)),
         "POST /api/headset" => headset::validate(b),
@@ -177,7 +179,7 @@ fn handle(mut req: tiny_http::Request) {
 }
 
 fn route_unknown(key: &str) -> bool {
-    const KNOWN: [&str; 14] = ["GET /api/state", "POST /api/language", "POST /api/headset", "POST /api/autoswitch", "POST /api/vout",
+    const KNOWN: [&str; 15] = ["POST /api/setupdevice", "GET /api/state", "POST /api/language", "POST /api/headset", "POST /api/autoswitch", "POST /api/vout",
         "POST /api/voutsink", "POST /api/autostart", "POST /api/soundmode", "POST /api/cinematune", "POST /api/getcable", "POST /api/winoutput",
         "POST /api/devicechoice", "POST /api/quit", "POST /api/cinema"];
     !KNOWN.contains(&key)
