@@ -63,7 +63,7 @@ cd headset-speakers-autoswitch
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-`install.ps1` Headset Autoswitch'i derler, masaüstü ve Başlat menüsü kısayollarını ekler, oturum açılışında tepside başlatır ve Headset Autoswitch 7.1 cihazını
+`install.ps1` Headset Autoswitch'i derler, masaüstü ve Başlat menüsü kısayollarını ekler, hemen ve her oturum açılışında tepside başlatır ve Headset Autoswitch 7.1 cihazını
 kurar (aşağıya bak; bir kez yönetici izni ister). VB-CABLE ilk kez kurulduysa Windows'u yeniden başlat.
 
 | Komut | Ne yapar |

@@ -38,4 +38,6 @@ if (-not $NoDevice -and -not $named) {
         if (Test-Path $log) { Get-Content $log | Where-Object { $_ -notmatch '^\*{5,}|^(Windows PowerShell transcript|Start time|End time|Username|RunAs User|Configuration Name|Machine|Host Application|Process ID|PSVersion|PSEdition|PSCompatible|BuildVersion|CLRVersion|WSManStack|PSRemoting|SerializationVersion|Transcript started)' } }
     } catch { Write-Output "Headset Autoswitch 7.1 device setup skipped: $_" }
 }
-Write-Output "Installed: $exe + Desktop / Start menu shortcuts + autostart (tray, no window)."
+# Start it now in the tray (it was stopped above), so switching works right away and not only after the next sign-in.
+Start-Process -FilePath $exe -ArgumentList "--background" -WorkingDirectory (Split-Path $exe)
+Write-Output "Installed and started: $exe + Desktop / Start menu shortcuts + autostart (tray, no window)."

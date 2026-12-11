@@ -63,7 +63,7 @@ cd headset-speakers-autoswitch
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-`install.ps1` builds Headset Autoswitch, adds Desktop and Start menu shortcuts, starts it in the tray at sign-in, and sets up the Headset Autoswitch 7.1
+`install.ps1` builds Headset Autoswitch, adds Desktop and Start menu shortcuts, starts it in the tray now and at every sign-in, and sets up the Headset Autoswitch 7.1
 device (see below; one administrator prompt). Restart Windows if VB-CABLE was installed for the first time.
 
 | Command | What it does |
