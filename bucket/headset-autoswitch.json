@@ -1,10 +1,10 @@
 {
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Automatically switch Windows audio between your headset and speakers when the headset turns on / off. Extras: virtual 7.1 surround and cinema mode.",
   "homepage": "https://github.com/ozanayrikan/headset-speakers-autoswitch",
   "license": "MIT",
-  "url": "https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/download/v0.0.0/HeadsetAutoswitch-0.0.0-x64.zip",
-  "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "url": "https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/download/v0.1.0/HeadsetAutoswitch-0.1.0-x64.zip",
+  "hash": "1a6897c3aa5947111596f0edee31a5098b848e4f00cf589c20c13d847a490172",
   "bin": "headset-autoswitch.exe",
   "shortcuts": [
     [
