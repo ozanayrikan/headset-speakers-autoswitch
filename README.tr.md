@@ -58,7 +58,6 @@ Windows 10 veya 11 (64 bit). Birini seç:
 
 | Yol | Komut / bağlantı |
 |---|---|
-| **winget** | `winget install ozanayrikan.HeadsetAutoswitch` |
 | **Scoop** | `scoop bucket add headset-autoswitch https://github.com/ozanayrikan/headset-speakers-autoswitch`<br>`scoop install headset-autoswitch` |
 | **Kurulum dosyası** | [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest) sayfasından `HeadsetAutoswitch-<sürüm>-Setup.exe`: Başlat menüsü kaydı, isteğe bağlı Windows ile başlatma, yönetici izni istemez |
 | **Taşınabilir** | [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest) sayfasından `HeadsetAutoswitch-<sürüm>-x64.zip`: zip'i aç, `headset-autoswitch.exe`'yi çalıştır |
@@ -85,7 +84,6 @@ ve Headset Autoswitch 7.1 cihazını kurar (bir kez yönetici izni ister). VB-CA
 | `install.ps1 -NoDevice` | Headset Autoswitch 7.1 cihaz adımı olmadan kurar |
 | `uninstall.ps1` | Headset Autoswitch'i kapatır ve kısayolları kaldırır (ayarlar ve VB-CABLE kalır) |
 | `cargo build --release` | Yalnızca derler: `target\x86_64-pc-windows-msvc\release\headset-autoswitch.exe` |
-| `cargo install headset-autoswitch` | crates.io'dan derleyip exe'yi kurar |
 
 ### Headset Autoswitch 7.1 ve VB-CABLE
 

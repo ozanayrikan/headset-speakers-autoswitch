@@ -5,10 +5,6 @@ edition = "2024"
 license = "MIT"
 repository = "https://github.com/ozanayrikan/headset-speakers-autoswitch"
 readme = "README.md"
-keywords = ["headset", "audio", "switch", "speakers", "windows"]
-categories = ["multimedia::audio"]
-# What `cargo publish` uploads: the sources and what they embed (include_bytes! / include_str!), nothing else.
-include = ["src/**", "assets/**", "scripts/autoswitch-device.ps1", "build.rs", "LICENSE", "README.md"]
 description = "Automatically switch Windows audio between headset and speakers when the headset turns on / off. Any headset; SteelSeries Arctis wireless read directly. Extras: virtual 7.1 surround and cinema mode, no SteelSeries GG / Sonar needed"
 
 [dependencies]

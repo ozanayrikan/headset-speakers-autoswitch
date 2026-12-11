@@ -58,7 +58,6 @@ Windows 10 or 11 (64-bit). Pick one:
 
 | Way | Command / link |
 |---|---|
-| **winget** | `winget install ozanayrikan.HeadsetAutoswitch` |
 | **Scoop** | `scoop bucket add headset-autoswitch https://github.com/ozanayrikan/headset-speakers-autoswitch`<br>`scoop install headset-autoswitch` |
 | **Installer** | `HeadsetAutoswitch-<version>-Setup.exe` from [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest): Start menu entry, optional start with Windows, no administrator prompt |
 | **Portable** | `HeadsetAutoswitch-<version>-x64.zip` from [Releases](https://github.com/ozanayrikan/headset-speakers-autoswitch/releases/latest): unzip and run `headset-autoswitch.exe` |
@@ -85,7 +84,6 @@ up the Headset Autoswitch 7.1 device (one administrator prompt). Restart Windows
 | `install.ps1 -NoDevice` | Install without the Headset Autoswitch 7.1 device step |
 | `uninstall.ps1` | Quit Headset Autoswitch and remove the shortcuts (settings and VB-CABLE stay) |
 | `cargo build --release` | Build only: `target\x86_64-pc-windows-msvc\release\headset-autoswitch.exe` |
-| `cargo install headset-autoswitch` | Build and install the exe from crates.io |
 
 ### Headset Autoswitch 7.1 and VB-CABLE
 

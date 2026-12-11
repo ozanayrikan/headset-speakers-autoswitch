@@ -1,5 +1,5 @@
 //! One-click setup of the Headset Autoswitch 7.1 device from the app, for installs that never ran install.ps1 (the installer,
-//! winget, Scoop, the zip). It runs the same elevated script as install.ps1 (scripts/autoswitch-device.ps1): installs VB-CABLE when
+//! Scoop, the zip). It runs the same elevated script as install.ps1 (scripts/autoswitch-device.ps1): installs VB-CABLE when
 //! it is missing (official package, SHA-256 and signature checked) and names the device. The script is embedded in the exe and
 //! handed to PowerShell inline (-EncodedCommand), so no script file sits in a user-writable folder between the UAC prompt and the run.
 use crate::util::{lk, log, Res};

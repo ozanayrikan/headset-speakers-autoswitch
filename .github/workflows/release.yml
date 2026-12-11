@@ -63,7 +63,7 @@ jobs:
           | ``HeadsetAutoswitch-$env:VERSION-Setup.exe`` | Installer: Start menu entry, optional start with Windows, uninstall from Windows Settings. No administrator prompt. |
           | ``HeadsetAutoswitch-$env:VERSION-x64.zip`` | Portable: unzip and run ``headset-autoswitch.exe``. |
 
-          Also: ``winget install ozanayrikan.HeadsetAutoswitch`` or Scoop (see the README).
+          Also on Scoop (see the README).
 
           Windows may show a SmartScreen warning because the exe is not code-signed yet: *More info* → *Run anyway*.
           For virtual 7.1 / cinema mode the app sets up VB-CABLE (free, by VB-Audio Software) with one click.
