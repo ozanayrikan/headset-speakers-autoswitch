@@ -1,0 +1,537 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headset Autoswitch</title>
+<script>/*I18N*/</script>
+<style>
+  :root {
+    --bg: #0f1012; --fg: #e9e9eb; --muted: #80838b; --line: #25272d; --inset: #17181c;
+    --accent: #ff5a1f; --ok: #3ddc97; --danger: #ff5d6c;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; } /* author display rules must not override the hidden attribute */
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+
+  header { max-width: 720px; margin: 0 auto; padding: 14px 24px 6px; display: flex; align-items: center; gap: 12px; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+  .logo svg { width: 20px; height: 20px; flex: none; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; min-width: 0; }
+  .pill #conn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill #conn.on { color: var(--fg); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #4a4d55; flex: none; }
+  .dot.on { background: var(--ok); }
+  .dot.err { background: var(--danger); }
+  .chip { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; line-height: 18px; flex: none; }
+  #lang { font-size: 12px; padding: 2px 6px; color: var(--muted); max-width: 150px; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 0 24px 24px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 12px; background: #131418; }
+  .card > .opt.first, .card > .head + .opt { border-top: 0; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .slot { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-width: 0; }
+  .slot:hover { border-color: #3a3d45; }
+  .slot.cur { border-color: var(--accent); }
+  .slot-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .slot-top b { font-weight: 500; }
+  .slot .tag { font-size: 12px; color: var(--muted); }
+  .slot.cur .tag { color: var(--accent); }
+  .slot select { width: 100%; margin-top: 4px; padding: 2px 0; background: transparent; border: 0; color: var(--muted); font-size: 13px; cursor: pointer; text-overflow: ellipsis; }
+  .slot select option { background: var(--inset); color: var(--fg); }
+  .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -4px; }
+  .levelrow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .iconbtn { all: unset; cursor: pointer; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+  .iconbtn:hover { color: var(--fg); border-color: #3a3d45; }
+  .iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .iconbtn svg { width: 15px; height: 15px; }
+  .redline { margin: 10px 0 0; color: var(--danger); font-size: 12px; }
+  .cin-title { font-size: 15px; }
+  #cinPanel { margin-top: 4px; }
+  .card h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .hsname { color: var(--muted); font-size: 13px; flex: 1; text-align: right; }
+  .batt { font-size: 12px; color: var(--muted); margin-left: 10px; font-variant-numeric: tabular-nums; }
+  .batt.low { color: var(--danger); }
+  .note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+  /* collapsible sections */
+  details.card > summary.head { list-style: none; cursor: pointer; margin-bottom: 0; }
+  details.card > summary.head::-webkit-details-marker { display: none; }
+  details.card > summary.head::after, details.adv > summary::after { content: "›"; color: var(--muted); margin-left: 8px; transition: transform .15s; display: inline-block; }
+  details[open].card > summary.head { margin-bottom: 12px; }
+  details.card > summary.head { margin-bottom: 0; min-height: 28px; }
+  details.card > summary.head .hsname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details[open].card > summary.head::after, details[open].adv > summary::after { transform: rotate(90deg); }
+  details.adv { margin-top: 12px; border-top: 1px solid var(--line); }
+  details.adv > summary { cursor: pointer; list-style: none; color: var(--muted); font-size: 13px; padding: 12px 0 6px; }
+  details.adv > summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .banner { margin: 12px 0 0; padding: 10px 12px; border: 1px solid #5a3a1a; border-radius: 6px; color: #e7b987; display: flex; gap: 12px; align-items: center; }
+  .banner .btn { margin-left: auto; }
+
+  /* volume */
+  .vol { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  .vol > div:empty { display: none; }
+  .big { font-size: 34px; font-weight: 600; line-height: 1; min-width: 92px; font-variant-numeric: tabular-nums; }
+  .big span { font-size: 16px; color: var(--muted); margin-left: 2px; font-weight: 400; }
+
+  /* sliders */
+  .slider { position: relative; height: 28px; display: flex; align-items: center; }
+  .slider .track { position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .slider .fill { position: absolute; top: 0; bottom: 0; background: var(--accent); }
+  .slider .knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; pointer-events: none; }
+  .slider input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .slider:focus-within .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* controls */
+  .btn { all: unset; cursor: pointer; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; color: var(--fg); }
+  .btn:hover { border-color: #3d4048; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.on { color: var(--danger); border-color: var(--danger); }
+  .btn:focus-visible, .sw:focus-visible, .seg button:focus-visible, .dev:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { all: unset; cursor: pointer; padding: 5px 12px; font-size: 13px; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { color: var(--fg); background: var(--inset); box-shadow: inset 0 -2px 0 var(--accent); }
+  .sw { all: unset; cursor: pointer; width: 34px; height: 20px; border-radius: 20px; background: #34363d; position: relative; flex: none; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .sw[aria-checked="true"] { background: var(--accent); }
+  .sw[aria-checked="true"]::after { transform: translateX(14px); }
+  select { font: inherit; background: var(--inset); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .opt b { display: block; font-weight: 500; }
+  .opt small { color: var(--muted); font-size: 12px; }
+  #winCard .adv .row2:first-of-type { margin-top: 2px; }
+  .two > div + div { margin-top: 14px; }
+  .two > div + div > .opt:first-child { border-top: 0; }
+
+  /* cinema */
+  .cinema { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  #voutGet small { color: var(--muted); font-size: 12px; }
+  .cinema .seg button { padding: 3px 12px; }
+  .cin-text h2 { margin-bottom: 4px; color: var(--fg); font-size: 14px; text-transform: none; letter-spacing: 0; }
+  .cin-text p { margin: 0; color: var(--muted); font-size: 12px; max-width: 520px; }
+  .cinema.on .cin-text h2 { color: var(--accent); }
+
+  /* output devices */
+  .now { display: none; } /* the device list below already marks the active output */
+  .now .ic { display: none; }
+  .now small { display: block; color: var(--muted); font-size: 12px; }
+  .now b { font-weight: 500; font-size: 16px; }
+  .devs { display: block; }
+  .dev { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .dev > span:first-child { display: none; }
+  .dev::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: transparent; flex: none; }
+  .dev.cur::before { background: var(--accent); }
+  .dev .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .dev.cur .lbl { color: var(--fg); }
+  .dev .tag { font-size: 12px; color: var(--muted); }
+  .warn { margin-top: 12px; padding: 10px 12px; border: 1px solid #5a3a1a; border-radius: 6px; color: #e7b987; font-size: 13px; display: flex; gap: 12px; align-items: center; }
+  .warn .btn { margin-left: auto; }
+  .warn .btn, .banner .btn { flex: none; white-space: nowrap; } /* keep short labels (e.g. CJK) on one line */
+
+  /* rows */
+  .row2 { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 14px; padding: 6px 0; }
+  .row2 .seg, .row2 select { justify-self: start; }
+  .row3 { display: grid; grid-template-columns: 34px 100px 1fr 64px; align-items: center; gap: 14px; padding: 6px 0; }
+  .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .actions small { color: var(--muted); }
+  #spBody.off { opacity: .5; }
+  #eqBody.off { opacity: .45; pointer-events: none; }
+
+  /* equalizers */
+  .eqhead { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .eqhead b { font-weight: 500; }
+  .eqhead .eqname { color: var(--muted); font-size: 13px; flex: 1; }
+  .eq { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 12px; }
+  .eq.dim { opacity: .4; }
+  .band { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .band input[type=range] { writing-mode: vertical-lr; direction: rtl; -webkit-appearance: slider-vertical; appearance: slider-vertical; height: 130px; width: 22px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+  .band .g, .band .f { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2a1417; border: 1px solid var(--danger); color: #ffb3bb; padding: 9px 16px; border-radius: 6px; display: none; font-size: 13px; z-index: 5; }
+  .center { margin: 80px auto; max-width: 420px; text-align: center; color: var(--muted); }
+  .center h2 { color: var(--fg); text-transform: none; letter-spacing: 0; font-size: 18px; font-weight: 600; }
+  @media (max-width: 560px) { .row2 { grid-template-columns: 100px 1fr 52px; } .eq { gap: 2px; } main, header { padding-left: 16px; padding-right: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .sw, .sw::after, summary::after { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#121317"/><g transform="translate(0 -56)"><g fill="none" stroke="#ff5a1f" stroke-linecap="round"><path d="M160 300 A96 96 0 0 1 352 300" stroke-width="48"/><path d="M92 220 A170 170 0 0 0 92 404" stroke-width="40"/><path d="M420 220 A170 170 0 0 1 420 404" stroke-width="40"/></g><g fill="#ff5a1f"><rect x="132" y="276" width="80" height="128" rx="34"/><rect x="300" y="276" width="80" height="128" rx="34"/></g></g></svg>Headset Autoswitch</div>
+  <div class="spacer"></div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="conn"></span></div>
+  <select id="lang"></select>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+
+// ---- i18n: the server injects window.L (active + English dictionaries, language list) into the page -----------
+const LL = window.L || { app: "Headset Autoswitch", lang: "en", setting: "auto", langs: [["en", "English"]], dict: {}, en: {} };
+function t(k, v = {}) {
+  const s = LL.dict[k] ?? LL.en[k] ?? k;
+  return s.replace(/\{(\w+)\}/g, (m, n) => (n === "app" ? LL.app : v[n] !== undefined ? v[n] : m));
+}
+const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const h = (k, v) => escH(t(k, v)); // for HTML templates
+// Server errors arrive as English text: match them against the English err.* templates and show them in the UI language.
+const errPatterns = Object.keys(LL.en).filter((k) => k.startsWith("err.")).map((k) => {
+  const names = [];
+  const re = LL.en[k].replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\{(\w+)\\\}/g, (m, n) => (names.push(n), "(.+?)"));
+  return [k, new RegExp("^" + re + "$"), names];
+});
+function trErr(msg, depth = 0) {
+  msg = String(msg);
+  if (depth > 2) return msg;
+  for (const [k, re, names] of errPatterns) {
+    const m = re.exec(msg);
+    if (!m) continue;
+    const v = {};
+    names.forEach((n, i) => (v[n] = m[i + 1].split("; ").map((x) => trErr(x, depth + 1)).join("; ")));
+    return t(k, v);
+  }
+  return msg;
+}
+const nf1 = new Intl.NumberFormat(LL.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nfx = new Intl.NumberFormat(LL.lang, { maximumFractionDigits: 2 });
+const num = (n) => nfx.format(n);
+const pct = (n) => t("unit.pct", { n: Math.round(n) });
+const devName = (n) => (n === "Headset" ? t("kind.headphones") : n); // the server's fallback headset name
+const linkName = (l) => (l === "Wired" ? t("hs.wired") : l);
+
+let S = null, built = false;
+const busy = {};   // control id -> timestamp of last user input; server state is ignored for 900 ms
+const touch = (k) => (busy[k] = Date.now());
+const isBusy = (k) => Date.now() - (busy[k] || 0) < 900;
+const timers = {};
+const debounce = (k, fn, ms = 60) => { clearTimeout(timers[k]); timers[k] = setTimeout(fn, ms); };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Autoswitch-UI": "1" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt), j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const post = (p, b) => api(p, b).catch((e) => toast(e.message));
+// Known server errors are translated; anything else that looks technical (URLs, OS error text) becomes `fallback`.
+function friendly(msg, fallback) {
+  const tr = trErr(msg);
+  return tr !== String(msg) ? tr : /http|error/i.test(msg) ? fallback : tr;
+}
+function toast(m) { const el = $("#toast"); el.textContent = friendly(m, t("toast.failed")); el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), 3500); }
+
+(function initHeader() {
+  $("#conn").textContent = t("app.connecting");
+  const sel = $("#lang");
+  sel.setAttribute("aria-label", t("lang.label")); sel.title = t("lang.label");
+  sel.add(new Option(t("lang.auto"), "auto"));
+  for (const [code, name] of LL.langs) sel.add(new Option(name, code));
+  sel.value = LL.setting;
+  sel.addEventListener("change", async () => {
+    try { await api("/api/language", { lang: sel.value }); location.reload(); } catch (e) { toast(e.message); sel.value = LL.setting; }
+  });
+})();
+
+function sliderHTML(id, min, max, step, label, cls = "") {
+  return `<div class="slider ${cls}" id="${id}"><div class="track"><div class="fill"></div></div><div class="knob"></div><input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}"></div>`;
+}
+function setSlider(id, value) {
+  const el = $("#" + id), inp = $("input", el), min = +inp.min, max = +inp.max;
+  const p = Math.max(0, Math.min(1, (value - min) / (max - min))) * 100;
+  const fill = $(".fill", el);
+  if (min < 0) { // bipolar (e.g. bass -6..+6): fill from the zero point to the knob
+    const zero = (0 - min) / (max - min) * 100;
+    fill.style.left = Math.min(p, zero) + "%"; fill.style.width = Math.abs(p - zero) + "%";
+  } else { fill.style.left = "0"; fill.style.width = p + "%"; }
+  $(".knob", el).style.left = p + "%";
+  if (document.activeElement !== inp && !isBusy(id)) inp.value = value;
+}
+function bindSlider(id, onValue) {
+  const inp = $("#" + id + " input");
+  inp.addEventListener("input", () => { touch(id); setSlider(id, +inp.value); onValue(+inp.value); });
+}
+function bindSwitch(el, fn) { el.addEventListener("click", () => fn(el.getAttribute("aria-checked") !== "true")); }
+const setSwitch = (el, on) => el.setAttribute("aria-checked", String(on));
+
+function build() {
+  $("#app").innerHTML = `
+
+  <section class="card" id="winCard" hidden>
+    <div class="head"><h2>${h("out.title")}</h2></div>
+    <div class="slots">
+      <div class="slot" id="slot_hs" tabindex="0" role="button"><div class="slot-top"><b>${h("kind.headphones")}</b><span class="tag" id="slot_hs_tag"></span></div><select id="win_hs" aria-label="${h("out.headsetAria")}"></select></div>
+      <div class="slot" id="slot_sp" tabindex="0" role="button"><div class="slot-top"><b>${h("kind.speakers")}</b><span class="tag" id="slot_sp_tag"></span></div><select id="win_sp" aria-label="${h("out.speakersAria")}"></select></div>
+    </div>
+    <div class="opt"><div><b>${h("out.autoTitle")}</b><small>${h("out.autoHint")}</small></div><button class="sw" role="switch" id="win_auto" aria-label="${h("out.autoAria")}"></button></div>
+    <p class="note" id="winNote" hidden></p>
+  </section>
+
+  <section class="card" id="modeCard">
+    <div class="opt first"><div><b class="cin-title">${h("cin.title")}</b><small id="modeDesc"></small></div><button class="sw" role="switch" id="cin_on" aria-label="${h("cin.title")}"></button></div>
+    <div id="cinPanel" hidden>
+      <div class="levelrow">
+        <div class="seg" id="cinLevels" role="group" aria-label="${h("cin.level")}">
+          <button data-l="hafif">${h("cin.light")}</button><button data-l="normal">${h("cin.normal")}</button><button data-l="guclu">${h("cin.strong")}</button>
+        </div>
+        <button class="iconbtn" id="cinReset" hidden title="${h("cin.reset")}" aria-label="${h("cin.reset")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="row2"><label>${h("sp.immersion")}</label><div>${sliderHTML("cimm", 0, 100, 1, h("sp.immersion"))}<div class="ends"><span>${h("sp.clear")}</span><span>${h("sp.ambient")}</span></div></div><span class="v" id="cimmv"></span></div>
+      <div class="row2"><label>${h("sp.distance")}</label><div>${sliderHTML("cdist", 0, 100, 1, h("sp.distance"))}<div class="ends"><span>${h("sp.near")}</span><span>${h("sp.far")}</span></div></div><span class="v" id="cdistv"></span></div>
+      <p class="redline">${h("cin.quitWarn")}</p>
+    </div>
+    <div class="actions" id="voutGet" hidden><button class="btn primary" id="getCable">${h("vout.getCable")}</button><small>${h("vout.credit")}</small></div>
+  </section>
+
+  <details class="card" id="hsCard">
+    <summary class="head"><h2>${h("hs.title")}</h2><span class="hsname" id="hsName">—</span><span class="batt" id="hsBatt" hidden></span></summary>
+    <div id="hsBody">
+      <div class="row2" id="hsSideRow"><label>${h("hs.sidetone")}</label>${sliderHTML("hs_side", 0, 10, 1, h("hs.sidetone"))}<span class="v" id="hs_sidev"></span></div>
+      <div class="row2" id="hsMicRow"><label>${h("hs.mic")}</label>${sliderHTML("hs_mic", 0, 15, 1, h("hs.mic"))}<span class="v" id="hs_micv"></span></div>
+      <details class="adv" id="hsAdv"><summary>${h("hs.advanced")}</summary>
+      <div class="row2" id="hsLedRow"><label>${h("hs.muteLed")}</label><div class="seg" id="hs_led" role="group" aria-label="${h("hs.muteLedAria")}"><button data-v="0">${h("dev.off")}</button><button data-v="1">${h("hs.low")}</button><button data-v="2">${h("hs.medium")}</button><button data-v="3">${h("hs.high")}</button></div><span></span></div>
+      <div class="row2" id="hsTimerRow"><label>${h("hs.autoOff")}</label><select id="hs_timer" aria-label="${h("hs.autoOffAria")}"></select><span></span></div>
+      <div class="opt" id="hsLimRow"><div><b>${h("hs.limiter")}</b><small>${h("hs.limiterDesc")}</small></div><button class="sw" role="switch" id="hs_lim" aria-label="${h("hs.limiter")}"></button></div>
+      <div class="opt"><div><b>${h("hs.range")}</b><small>${h("hs.rangeDesc")}</small></div><button class="sw" role="switch" id="hs_range" aria-label="${h("hs.range")}"></button></div>
+      <div class="warn" id="rangeConfirm" hidden><span>${h("hs.rangeConfirm")}</span><button class="btn primary" id="rangeYes">${h("hs.yes")}</button><button class="btn" id="rangeNo">${h("hs.cancel")}</button></div>
+      <div class="eqhead" id="hsEqHead"><b>${h("hs.eq")}</b><div class="seg" id="eqTab" role="group" aria-label="${h("hs.eqType")}"><button data-v="dongle">2.4 GHz</button><button data-v="bt">Bluetooth</button></div><span class="eqname" id="eqName"></span><button class="btn" id="eqFlat">${h("hs.flatten")}</button></div>
+      <div class="eq" id="eq"></div>
+      </details>
+    </div>
+    <p class="note" id="hsNote" hidden></p>
+  </details>
+
+  <details class="card" id="advCard">
+    <summary class="head"><h2>${h("adv.title")}</h2></summary>
+    <div class="opt first"><div><b>${h("adv.autostart")}</b><small>${h("adv.autostartHint")}</small></div><button class="sw" role="switch" id="autostart" aria-label="${h("adv.autostart")}"></button></div>
+    <div class="opt"><div><b>${h("vout.title")}</b><small id="voutHint"></small></div></div>
+    <div class="opt"><div><b>VB-CABLE</b><small>${h("vout.credit")}</small></div><button class="btn" id="getCable2">${h("adv.details")}</button></div>
+  </details>`;
+
+  // headset (engine)
+  const hs = (patch) => api("/api/headset", patch).then((h) => { S.headset = { ...S.headset, ...h }; render(); }).catch((e) => { toast(e.message); tick(); });
+  bindSlider("hs_side", (v) => { $("#hs_sidev").textContent = v; debounce("hs_side", () => hs({ sidetone: v }), 300); });
+  bindSlider("hs_mic", (v) => { $("#hs_micv").textContent = v; debounce("hs_mic", () => hs({ mic: v }), 300); });
+  $("#hs_led").addEventListener("click", (e) => { const v = e.target.dataset && e.target.dataset.v; if (v === undefined) return; touch("hs_led"); paintLed(+v); hs({ led: +v }); });
+  $("#hs_timer").addEventListener("change", (e) => { touch("hs_timer"); hs({ timer: +e.target.value }); });
+  bindSwitch($("#hs_lim"), (v) => { touch("hs_lim"); setSwitch($("#hs_lim"), v); hs({ limiter: v }); });
+  $("#eqTab").addEventListener("click", (e) => { const v = e.target.dataset && e.target.dataset.v; if (!v) return; eqTab = v; touch("eq_tab"); for (let i = 1; i <= 10; i++) delete busy["eq_" + i]; renderHeadset(); });
+  $("#eqFlat").addEventListener("click", () => hs({ eqFlat: { target: eqTab } }));
+  $("#eq").addEventListener("input", (e) => {
+    const b = +e.target.dataset.band; if (!b) return; touch("eq_" + b);
+    const g = +e.target.value; $(`#eqg_${b}`).textContent = fmtG(g);
+    debounce("eq_" + b, () => hs({ eqBand: { target: eqTab, band: b, gain: g } }), 300);
+  });
+  // Range extend restarts the headset, so it always asks first.
+  let pendingRange = null;
+  bindSwitch($("#hs_range"), (v) => { pendingRange = v ? 0 : 1; touch("hs_range"); $("#rangeConfirm").hidden = false; });
+  $("#rangeNo").addEventListener("click", () => { pendingRange = null; $("#rangeConfirm").hidden = true; delete busy.hs_range; renderHeadset(); });
+  $("#rangeYes").addEventListener("click", async () => {
+    $("#rangeConfirm").hidden = true; const v = pendingRange; pendingRange = null;
+    try { await api("/api/headset", { rangeExtend: v }); } catch (e) { toast(e.message); }
+    delete busy.hs_range; setTimeout(tick, 1500);
+  });
+
+  for (const [id, role] of [["win_hs", "headset"], ["win_sp", "speakers"]]) $("#" + id).addEventListener("change", (e) => {
+    touch(id); api("/api/devicechoice", { role, deviceId: e.target.value || null }).then(tick).catch((x) => { toast(x.message); tick(); });
+  });
+  bindSwitch($("#win_auto"), (v) => {
+    touch("win_auto"); setSwitch($("#win_auto"), v);
+    api("/api/autoswitch", { on: v }).then(tick).catch((e) => { toast(e.message); delete busy.win_auto; tick(); });
+  });
+
+  for (const b of ["#getCable", "#getCable2"]) $(b).addEventListener("click", () => api("/api/getcable", {}).catch((e) => toast(e.message)));
+  // Output slots: click a slot to play there; the drop-down inside chooses which device that slot is.
+  for (const [slot, kind] of [["#slot_hs", "headphones"], ["#slot_sp", "speakers"]]) {
+    const el = $(slot), go = () => {
+      const d = (S.win.devices || []).find((x) => x.kind === kind);
+      if (d && !el.classList.contains("cur")) api("/api/winoutput", { deviceId: d.id }).then(tick).catch((e) => toast(e.message));
+    };
+    el.addEventListener("click", (e) => { if (e.target.tagName !== "SELECT" && e.target.tagName !== "OPTION") go(); });
+    el.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === el) { e.preventDefault(); go(); } });
+  }
+  bindSwitch($("#cin_on"), (v) => {
+    touch("cin_on"); setSwitch($("#cin_on"), v); $("#cinPanel").hidden = !v;
+    api("/api/soundmode", { mode: v ? "cinema" : "normal" }).then(tick).catch((e) => { toast(e.message); delete busy.cin_on; tick(); });
+  });
+  bindSwitch($("#autostart"), (v) => {
+    touch("autostart"); setSwitch($("#autostart"), v);
+    api("/api/autostart", { on: v }).then(tick).catch((e) => { toast(e.message); delete busy.autostart; tick(); });
+  });
+  for (const [id, key] of [["cdist", "distance"], ["cimm", "immersion"]]) bindSlider(id, (v) => {
+    $("#" + id + "v").textContent = pct(v); $("#cinReset").hidden = false;
+    debounce(id, () => api("/api/cinematune", { [key]: v / 100 }).catch((e) => toast(e.message)), 120);
+  });
+  $("#cinReset").addEventListener("click", () => {
+    $("#cinReset").hidden = true;
+    api("/api/cinematune", { reset: true }).then(tick).catch((e) => toast(e.message));
+  });
+  $("#cinLevels").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-l]"); if (!b) return;
+    // Show the choice at once; the server follows (the headset EQ is written in the background).
+    touch("cinLevels"); for (const x of $("#cinLevels").children) x.classList.toggle("on", x === b);
+    touch("sub"); touch("dist"); touch("imm");
+    api("/api/soundmode", { mode: "cinema", level: b.dataset.l }).then(tick).catch((x) => { toast(x.message); tick(); });
+  });
+
+  built = true;
+}
+let eqTab = "dongle";
+function niceDevice(label) {
+  const m = /^(.*?)\s*\((.*)\)\s*$/.exec(label || "");
+  const kinds = { headphones: t("kind.headphones"), headset: t("kind.headphones"), speakers: t("kind.speakers") };
+  let title = (m ? m[2] : label || "").replace(/^\d+\s*-\s*/, "").replace(/\(R\)/gi, "").replace(/\s+/g, " ").trim();
+  if (/^speakers$/i.test(m ? m[1].trim() : "") && S && S.speakerName) title = S.speakerName; // the speakers on the PC's analog output (config.json)
+  const kind = m ? (kinds[m[1].trim().toLowerCase()] || m[1].trim()) : "";
+  return { title: title || label || "—", kind };
+}
+const fmtG = (g) => (g > 0 ? "+" : "") + nf1.format(g);
+const fmtF = (f) => (f >= 1000 ? f / 1000 + "k" : f);
+function paintLed(v) { document.querySelectorAll("#hs_led button").forEach((b) => b.classList.toggle("on", +b.dataset.v === v)); }
+function renderHeadset() {
+  const h = S.headset || { available: false };
+  $("#hsName").textContent = h.name ? (/^steelseries/i.test(h.name) ? h.name : "SteelSeries " + h.name) + (h.wireless ? " · " + t("hs.wireless") : "") : "";
+  // Only the controls the headset reports are shown, so the card adapts to whatever the backend provides.
+  $("#hsBody").hidden = !h.available;
+  const reason = !h.reason || /http|error/i.test(h.reason) ? t("hs.notFound") : trErr(h.reason);
+  const note = $("#hsNote"); note.hidden = h.available; note.textContent = h.available ? "" : t("hs.unavailable", { reason });
+  if (!h.available) return;
+  const lim = h.limits || {};
+  $("#hsSideRow").hidden = h.sidetone === undefined;
+  if (h.sidetone !== undefined) { setRange("hs_side", lim.sidetone); if (!isBusy("hs_side")) $("#hs_sidev").textContent = h.sidetone; setSlider("hs_side", h.sidetone); }
+  $("#hsMicRow").hidden = h.mic === undefined;
+  if (h.mic !== undefined) { setRange("hs_mic", lim.mic); if (!isBusy("hs_mic")) $("#hs_micv").textContent = h.mic; setSlider("hs_mic", h.mic); }
+  $("#hsLedRow").hidden = h.led === undefined;
+  if (h.led !== undefined && !isBusy("hs_led")) paintLed(h.led);
+  const sel = $("#hs_timer"), hasTimer = h.timer !== undefined && Array.isArray(h.timerValues);
+  $("#hsTimerRow").hidden = !hasTimer;
+  if (hasTimer && !sel.options.length) h.timerValues.forEach((m) => sel.add(new Option(m === 0 ? t("dev.off") : t("hs.minutes", { n: m }), m)));
+  if (hasTimer && !isBusy("hs_timer")) sel.value = h.timer;
+  $("#hsLimRow").hidden = h.limiter === undefined;
+  if (h.limiter !== undefined && !isBusy("hs_lim")) setSwitch($("#hs_lim"), h.limiter);
+  if (eqTab === "bt" && !h.eqBt) eqTab = "dongle";
+  const eq = eqTab === "bt" ? h.eqBt : h.eq, hasEq = !!((h.eq && h.eq.bands) || (h.eqBt && h.eqBt.bands));
+  $("#hsEqHead").hidden = $("#eq").hidden = !hasEq;
+  $("#eqTab").hidden = !(h.eq && h.eqBt);
+  document.querySelectorAll("#eqTab button").forEach((b) => b.classList.toggle("on", b.dataset.v === eqTab));
+  if (eq && eq.bands) {
+    const box = $("#eq"), g = lim.eqGain || [-10, 10];
+    if (!box.children.length) box.innerHTML = eq.bands.map((b, i) => `<div class="band"><span class="g" id="eqg_${i + 1}"></span><input type="range" min="${g[0]}" max="${g[1]}" step="0.5" data-band="${i + 1}" aria-label="${fmtF(b.frequency)} Hz"><span class="f">${fmtF(b.frequency)}</span></div>`).join("");
+    eq.bands.forEach((b, i) => { if (!isBusy("eq_" + (i + 1))) { $(`#eqg_${i + 1}`).textContent = fmtG(b.gain); box.children[i].querySelector("input").value = b.gain; } });
+    $("#eqName").textContent = eq.name;
+  }
+  // battery + link
+  const bt = $("#hsBatt");
+  if (h.battery) { bt.hidden = false; bt.textContent = (h.battery.charging ? "⚡ " : "🔋 ") + pct(h.battery.percent) + (h.link ? " · " + linkName(h.link) : ""); bt.classList.toggle("low", h.battery.percent <= 20 && !h.battery.charging); }
+  else if (h.link) { bt.hidden = false; bt.textContent = linkName(h.link); bt.classList.remove("low"); }
+  else bt.hidden = true;
+  // range extend: sample_rate 1 = normal, 0 = extended (inferred)
+  const row = $("#hs_range").closest(".opt"); row.hidden = h.rangeExtend === undefined;
+  if (h.rangeExtend !== undefined && !isBusy("hs_range")) setSwitch($("#hs_range"), h.rangeExtend === 0);
+  $("#hsAdv").hidden = [$("#hsLedRow"), $("#hsTimerRow"), $("#hsLimRow"), row, $("#hsEqHead")].every((el) => el.hidden);
+}
+// Slider range from the backend's `limits` ([min, max]) when it sends one; the built-in range stays otherwise.
+function setRange(id, r) {
+  if (!Array.isArray(r) || r.length !== 2) return;
+  const inp = $("#" + id + " input");
+  if (+inp.min !== r[0] || +inp.max !== r[1]) { inp.min = r[0]; inp.max = r[1]; }
+}
+// Header pill: the headset. Prefers the headset backend; falls back to what Windows sees at the base station.
+function renderPill() {
+  const h = S.headset || {}, wh = (S.win && S.win.headset) || {};
+  const on = !!h.available || !!wh.online;
+  const name = (h.name || wh.model || t("kind.headphones")).replace(/^steelseries\s+/i, "");
+  const b = h.battery ? h.battery : wh.online && typeof wh.battery === "number" ? { percent: wh.battery, charging: !!wh.charging } : null;
+  $("#dot").className = "dot" + (on ? " on" : "");
+  $("#conn").classList.toggle("on", on);
+  $("#conn").textContent = on ? name + (b ? " · " + (b.charging ? "⚡ " : "") + pct(b.percent) : "") : t("out.headsetOff");
+}
+function renderWin() {
+  const w = S.win, show = !!(w && w.available && w.output !== undefined);
+  $("#winCard").hidden = !show;
+  if (!show) return false;
+  const h = w.headset || {};
+  for (const [slot, kind] of [["slot_hs", "headphones"], ["slot_sp", "speakers"]]) {
+    const cur = w.kind === kind, d = (w.devices || []).find((x) => x.kind === kind);
+    $("#" + slot).classList.toggle("cur", cur);
+    $("#" + slot + "_tag").textContent = cur ? t("dev.active") : kind === "headphones" && h.known && !h.online ? t("dev.off") : !d ? "—" : "";
+  }
+  if (!isBusy("win_auto")) setSwitch($("#win_auto"), w.enabled);
+  for (const [id, cur, kind] of [["win_hs", w.headsetId, "headphones"], ["win_sp", w.speakersId, "speakers"]]) {
+    if (isBusy(id)) continue;
+    const d = (w.devices || []).find((x) => x.kind === kind);
+    const auto = t("dev.auto") + (d ? " · " + (kind === "speakers" && S.speakerName ? S.speakerName : niceDevice(d.label).title) : "");
+    const sel = $("#" + id), opts = [["", auto], ...(w.choices || []).map((c) => [c.id, niceDevice(c.label).title])];
+    const sig = JSON.stringify(opts);
+    if (sel.dataset.sig !== sig) { sel.innerHTML = ""; for (const [v, tx] of opts) sel.add(new Option(tx, v)); sel.dataset.sig = sig; }
+    sel.value = cur || "";
+  }
+  const note = $("#winNote");
+  note.hidden = !w.error && h.present !== false;
+  note.textContent = w.error ? friendly(w.error, t("out.readFailed")) : h.present === false ? t("out.noHeadset") : "";
+  return true;
+}
+const h_ = (k, v) => escH(t(k, v));
+
+const setPair = (a, b, x, y) => { for (const [id, v] of [[a, x], [b, y]]) { if (isBusy(id)) continue; setSlider(id, Math.round(v * 100)); $("#" + id + "v").textContent = pct(Math.round(v * 100)); } };
+function renderModes() {
+  const w = S.win || {}, vo = w.virtual || {}, cin = S.cinema || {};
+  const on = vo.soundMode === "cinema" && !!vo.enabled;
+  if (!isBusy("cin_on")) setSwitch($("#cin_on"), on);
+  const missing = on && !vo.installed;
+  $("#voutGet").hidden = !missing;
+  $("#modeDesc").textContent = missing ? t("vout.notInstalled") : on && vo.running ? t("vout.running", { ch: "7.1" }) : t("cin.descPlain");
+  if (!isBusy("cin_on")) $("#cinPanel").hidden = !on || missing;
+  if (on) {
+    if (!isBusy("cinLevels")) for (const b of $("#cinLevels").children) b.classList.toggle("on", b.dataset.l === cin.level);
+    const sliders = cin.distance !== undefined;
+    for (const id of ["cdist", "cimm"]) $("#" + id).closest(".row2").hidden = !sliders;
+    if (sliders) setPair("cdist", "cimm", cin.distance, cin.immersion);
+    if (!isBusy("cdist") && !isBusy("cimm")) $("#cinReset").hidden = !(sliders && cin.custom);
+  }
+  // Advanced
+  if (!isBusy("autostart")) setSwitch($("#autostart"), !!S.autostart);
+  $("#voutHint").textContent = !vo.enabled ? t("vout.statusOff") : !vo.installed ? t("vout.notInstalled")
+    : vo.running ? t("vout.running", { ch: vo.channels === 8 ? "7.1" : String(vo.channels) })
+    : vo.error ? friendly(vo.error, t("vout.failed")) : t("vout.statusOff");
+}
+
+function render() {
+  renderWin();
+  renderPill();
+  renderModes();
+  renderHeadset();
+}
+
+let lastFit = 0;
+function fit() {
+  const h = Math.ceil(document.body.scrollHeight);
+  if (window.ipc && Math.abs(h - lastFit) > 4) { lastFit = h; window.ipc.postMessage("fit:" + h); }
+}
+document.addEventListener("toggle", () => setTimeout(fit, 0), true); // a section opened / closed
+async function tick() {
+  try {
+    S = await api("/api/state");
+    if (!built) build();
+    render();
+    fit();
+  } catch (e) {
+    console.error("tick failed:", e && e.stack || e);
+    $("#dot").className = "dot err"; $("#conn").classList.remove("on"); $("#conn").textContent = t("conn.lost");
+    if (!S) $("#app").innerHTML = `<div class="center"><h2>${h("conn.serverDown")}</h2><p>${h("conn.serverDownDesc")}</p></div>`;
+  }
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
